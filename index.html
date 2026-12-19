@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FeClix</title>
+<meta name="description" content="Ein großer roter Knopf mit Klickzähler.">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3efeb">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121114">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FeClix">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <h1 class="logo">Fe<span>Clix</span></h1>
+    <button id="mute" class="mute" type="button" aria-pressed="false" aria-label="Ton aus">
+      <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M17 9.5l5 5M22 9.5l-5 5"/></svg>
+    </button>
+  </header>
+
+  <section class="stage">
+    <div class="rings" id="rings" aria-hidden="true"></div>
+    <div class="housing">
+      <div class="well">
+        <button id="btn" class="btn" type="button" aria-label="Klicken" aria-describedby="count">
+          <span class="cap" id="cap"><span class="shine"></span></span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="counter">
+    <div class="digits" id="digits" aria-hidden="true"></div>
+    <p class="label">Klicks</p>
+    <output id="count" class="sr" aria-live="polite">0 Klicks</output>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
