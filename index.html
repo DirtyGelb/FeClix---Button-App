@@ -15,6 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/russo-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -32,17 +33,19 @@
     <div class="housing">
       <div class="well">
         <button id="btn" class="btn" type="button" aria-label="Klicken" aria-describedby="count">
-          <span class="cap" id="cap"><span class="shine"></span></span>
+          <span class="cap" id="cap">
+            <span class="shine"></span>
+            <span class="face" id="face">
+              <span class="digits" id="digits" aria-hidden="true"></span>
+              <span class="label" aria-hidden="true">Klicks</span>
+            </span>
+          </span>
         </button>
       </div>
     </div>
   </section>
 
-  <section class="counter">
-    <div class="digits" id="digits" aria-hidden="true"></div>
-    <p class="label">Klicks</p>
-    <output id="count" class="sr" aria-live="polite">0 Klicks</output>
-  </section>
+  <output id="count" class="sr" aria-live="polite">0 Klicks</output>
 </main>
 <script src="app.js"></script>
 </body>

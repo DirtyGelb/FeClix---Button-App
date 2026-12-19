@@ -2,6 +2,7 @@
 
 Ein großer roter Knopf. Jeder Druck löst eine langsame, federnde Animation mit Lichtringen und einem satten Klick-Ton aus und wird gezählt.
 
+- Die Klickzahl steht in Weiß direkt auf dem Knopf (Schrift: Russo One)
 - Zähler von 0 bis 9999, danach springt er auf 0 (mit kleiner goldener Feier)
 - Der Stand bleibt auf dem Gerät gespeichert, auch über Tage und nach Neustarts
 - Helles und dunkles Design, folgt automatisch der Einstellung des Handys
@@ -27,3 +28,4 @@ Hinweis für iPhone: Mit eingeschaltetem Stummschalter ist der Ton aus. Die Klic
 | `app.js` | Zähler, Speichern, Animation, Ton |
 | `sw.js` | Offline-Cache (bei Änderungen `CACHE` erhöhen) |
 | `manifest.webmanifest`, `icons/` | Installierbare App |
+| `fonts/` | Schrift Russo One (SIL Open Font License, siehe `fonts/OFL.txt`) |
