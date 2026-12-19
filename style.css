@@ -4,7 +4,7 @@
   --bg:#f3efeb; --bg2:#e7e1db; --ink:#2b2522; --mute:#8a7f79;
   --house1:#fbfaf9; --house2:#d9d3ce; --houseEdge:rgba(0,0,0,.10);
   --well:#cfc8c2; --wellShadow:rgba(60,40,30,.35);
-  --red:#e3262d; --red-hi:#ff6a5c; --red-lo:#a3141b; --red-deep:#6e0a10;
+  --red:#d83a36; --red-mid:#c62a2c; --red-hi:#ff6a5c; --red-lo:#a91f23; --red-deep:#6e0f13;
   --glow:rgba(227,38,45,.0); --ring:rgba(227,38,45,.55);
 }
 @media (prefers-color-scheme: dark){
@@ -12,7 +12,7 @@
     --bg:#121114; --bg2:#1b1a1f; --ink:#f2edea; --mute:#8d8790;
     --house1:#2c2b31; --house2:#17161a; --houseEdge:rgba(255,255,255,.06);
     --well:#0b0a0d; --wellShadow:rgba(0,0,0,.8);
-    --red:#ea2a31; --red-hi:#ff7466; --red-lo:#a8151c; --red-deep:#5a070c;
+    --red:#d6393a; --red-mid:#c22a2d; --red-hi:#ff7466; --red-lo:#9e1d22; --red-deep:#560b0f;
     --glow:rgba(255,60,60,.28); --ring:rgba(255,80,70,.5);
   }
 }
@@ -37,7 +37,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 }
 .top{display:flex;align-items:center;justify-content:space-between}
 .logo{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
-.logo span{color:var(--red)}
+.logo span{color:var(--red-mid)}
 .mute{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mute)}
 .mute svg{width:24px;height:24px;fill:currentColor;stroke:currentColor;stroke-width:0}
 .mute .w{fill:none;stroke-width:2;stroke-linecap:round}
@@ -71,21 +71,20 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   background:radial-gradient(circle, var(--glow) 0%, transparent 65%);
   opacity:var(--glow-o,1); transition:opacity .6s; pointer-events:none;
 }
-.cap{
+.cap{ /* matt: keine Glanzlichter, nur weiche, diffuse Schattierung */
   position:absolute; inset:0; border-radius:50%;
   background:
-    radial-gradient(60% 50% at 38% 30%, var(--red-hi) 0%, transparent 70%),
-    radial-gradient(circle at 50% 60%, var(--red) 0%, var(--red-lo) 75%, var(--red-deep) 100%);
+    radial-gradient(90% 90% at 40% 30%, rgba(255,255,255,.07) 0%, transparent 60%),
+    linear-gradient(165deg, var(--red) 0%, var(--red-mid) 55%, var(--red-lo) 100%);
   box-shadow:
-    inset 0 -10px 22px rgba(0,0,0,.30), inset 0 6px 10px rgba(255,255,255,.25),
+    inset 0 2px 1px rgba(255,255,255,.10), inset 0 -8px 18px rgba(0,0,0,.18),
     0 calc(var(--size)*.045) 0 var(--red-deep),
-    0 calc(var(--size)*.07) calc(var(--size)*.08) rgba(0,0,0,.45);
+    0 calc(var(--size)*.07) calc(var(--size)*.08) rgba(0,0,0,.40);
   transform-origin:50% 55%; will-change:transform,filter;
 }
-.shine{
-  position:absolute; left:20%; top:9%; width:42%; height:24%; border-radius:50%;
-  background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));
-  filter:blur(2px); transform:rotate(-18deg);
+.cap::before{ /* feine Körnung wie bei gummiertem Kunststoff */
+  content:""; position:absolute; inset:0; border-radius:50%; opacity:.16; mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* Zähler auf dem Knopf */

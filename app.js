@@ -127,9 +127,9 @@ function animatePress() {
   const slow = reduceMotion.matches ? 0.5 : 1;
   capAnim = cap.animate([
     { transform: fromT, filter: 'brightness(1)', easing: 'cubic-bezier(.3,.7,.4,1)' },
-    { transform: 'translateY(3.5%) scale(.9)', filter: 'brightness(.82)', offset: .13, easing: 'linear' },
-    { transform: 'translateY(3.5%) scale(.9)', filter: 'brightness(.82)', offset: .3, easing: 'cubic-bezier(.25,.1,.3,1)' },
-    { transform: 'translateY(-1%) scale(1.045)', filter: 'brightness(1.12)', offset: .55, easing: 'ease-in-out' },
+    { transform: 'translateY(3.5%) scale(.9)', filter: 'brightness(.86)', offset: .13, easing: 'linear' },
+    { transform: 'translateY(3.5%) scale(.9)', filter: 'brightness(.86)', offset: .3, easing: 'cubic-bezier(.25,.1,.3,1)' },
+    { transform: 'translateY(-1%) scale(1.045)', filter: 'brightness(1.05)', offset: .55, easing: 'ease-in-out' },
     { transform: 'translateY(.4%) scale(.982)', filter: 'brightness(.98)', offset: .72, easing: 'ease-in-out' },
     { transform: 'translateY(-.2%) scale(1.01)', filter: 'brightness(1.03)', offset: .86, easing: 'ease-in-out' },
     { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' }
