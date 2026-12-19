@@ -122,18 +122,19 @@ function playJackpot() {
 let capAnim = null;
 function animatePress() {
   const from = getComputedStyle(cap).transform;
-  const fromT = from && from !== 'none' ? from : 'translateY(0) scale(1)';
+  // Oberseite steht 5 % über der Fassung; beim Drücken fährt sie bündig hinein
+  const fromT = from && from !== 'none' ? from : 'translateY(-5%)';
   if (capAnim) capAnim.cancel();
   const slow = reduceMotion.matches ? 0.5 : 1;
   capAnim = cap.animate([
     { transform: fromT, filter: 'brightness(1)', easing: 'cubic-bezier(.3,.7,.4,1)' },
-    { transform: 'translateY(3.5%) scale(.9)', filter: 'brightness(.86)', offset: .13, easing: 'linear' },
-    { transform: 'translateY(3.5%) scale(.9)', filter: 'brightness(.86)', offset: .3, easing: 'cubic-bezier(.25,.1,.3,1)' },
-    { transform: 'translateY(-1%) scale(1.045)', filter: 'brightness(1.05)', offset: .55, easing: 'ease-in-out' },
-    { transform: 'translateY(.4%) scale(.982)', filter: 'brightness(.98)', offset: .72, easing: 'ease-in-out' },
-    { transform: 'translateY(-.2%) scale(1.01)', filter: 'brightness(1.03)', offset: .86, easing: 'ease-in-out' },
-    { transform: 'translateY(0) scale(1)', filter: 'brightness(1)' }
-  ], { duration: 1500 * slow });
+    { transform: 'translateY(0) scale(.985)', filter: 'brightness(.86)', offset: .13, easing: 'linear' },
+    { transform: 'translateY(0) scale(.985)', filter: 'brightness(.86)', offset: .3, easing: 'cubic-bezier(.25,.1,.3,1)' },
+    { transform: 'translateY(-6.4%) scale(1.012)', filter: 'brightness(1.04)', offset: .55, easing: 'ease-in-out' },
+    { transform: 'translateY(-4.3%) scale(.997)', filter: 'brightness(.99)', offset: .72, easing: 'ease-in-out' },
+    { transform: 'translateY(-5.3%) scale(1.003)', filter: 'brightness(1.01)', offset: .86, easing: 'ease-in-out' },
+    { transform: 'translateY(-5%)', filter: 'brightness(1)' }
+], { duration: 1500 * slow });
 
   if (reduceMotion.matches) return;
   ring(0, 1800, 2.1);
