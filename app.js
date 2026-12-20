@@ -110,6 +110,47 @@ function noise(out, t, dur, vol, type, freq, q = 1.4, freqEnd) {
 }
 const click = (out, t, freq, vol) => noise(out, t, 0.025, vol, 'bandpass', freq);
 
+// Wasserbläschen: jedes klingt kurz nach und rutscht beim Platzen etwas höher,
+// große Blasen sind tief und länger, kleine hoch und kurz
+function bubbles(out, t, dur, rate, fLo, fHi, vol) {
+  const sr = ctx.sampleRate, n = Math.ceil(sr * (dur + 0.1));
+  const b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
+  const count = Math.round(rate * dur);
+  for (let k = 0; k < count; k++) {
+    const start = Math.floor(Math.pow(Math.random(), 1.4) * dur * sr); // am Anfang dichter
+    const f0 = fLo * Math.pow(fHi / fLo, Math.random());
+    const tau = 0.003 + 3.2 / f0;
+    const amp = vol * rnd(0.25, 1) * Math.pow(500 / f0, 0.35);
+    const rise = rnd(0.3, 0.9), len = Math.min(n - start, Math.floor(tau * 5 * sr));
+    let ph = 0;
+    for (let i = 0; i < len; i++) {
+      const tt = i / sr;
+      ph += 2 * Math.PI * f0 * (1 + rise * tt / (tau * 5)) / sr;
+      d[start + i] += amp * Math.sin(ph) * Math.exp(-tt / tau) * Math.min(1, i / 24);
+    }
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = b; src.connect(out); src.start(t);
+}
+// Matsch: Rauschen mit unruhig wanderndem, resonantem Filter und zitternder Lautstärke
+function squish(out, t, dur, vol, v) {
+  const N = 40, cut = new Float32Array(N), amp = new Float32Array(N);
+  let c = 600;
+  for (let i = 0; i < N; i++) {
+    c = Math.min(1500, Math.max(260, c * rnd(0.75, 1.3)));
+    cut[i] = c * v;
+    const x = i / (N - 1), env = Math.min(1, x * 8) * Math.pow(1 - x, 1.3);
+    amp[i] = Math.max(0.0001, vol * env * rnd(0.35, 1));
+  }
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = noiseBuffer();
+  f.type = 'lowpass'; f.Q.value = 7;
+  f.frequency.setValueCurveAtTime(cut, t, dur);
+  g.gain.setValueCurveAtTime(amp, t, dur);
+  s.connect(f).connect(g).connect(out);
+  s.start(t, Math.random()); s.stop(t + dur + 0.02);
+}
+
 const SOUNDS = [
   { id: 'standard', name: 'Standard', emoji: '🔴', play(out, t, v) {
       click(out, t, 3200 * v, 0.35);                     // mechanisches Klicken
@@ -118,22 +159,18 @@ const SOUNDS = [
       click(out, t + 0.52, 4200 * v, 0.12);               // leises "Tock" beim Zurückfedern
       tone(out, t + 0.52, 'sine', 440 * v, 300, 0.12, 0.16);
   } },
-  { id: 'schwamm', name: 'Nasser Schwamm', emoji: '🧽', play(out, t, v) {
+  { id: 'schwamm', name: 'Nasser Schwamm', emoji: '🧽', mono: true, play(out, t, v) {
       const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
-      // mehrere feuchte Schmatzer, wie Wasser, das herausgedrückt wird
-      for (let i = 0; i < 7; i++) {
-        const ti = t + i * 0.05 + rnd(0, 0.03);
-        const f = rnd(350, 900) * v;
-        noise(lp, ti, rnd(0.05, 0.11), rnd(0.5, 0.9), 'bandpass', f, 7, f * rnd(1.8, 3));
-        tone(lp, ti + 0.01, 'sine', rnd(250, 400) * v, rnd(700, 1100), 0.05, 0.25);   // Blubbern
-      }
-      noise(lp, t, 0.4, 0.25, 'lowpass', 900, 0.7, 300);  // dumpfes Quetschen
-      for (let i = 0; i < 3; i++) {                       // Nachschmatzen beim Loslassen
-        const ti = t + 0.5 + i * 0.06 + rnd(0, 0.03);
-        tone(lp, ti, 'sine', rnd(300, 450) * v, rnd(800, 1300), 0.045, 0.2);
-        noise(lp, ti, 0.06, 0.35, 'bandpass', rnd(600, 1000), 8, 2200);
-      }
+      lp.type = 'lowpass'; lp.frequency.value = 3800; lp.connect(out);
+      // Drücken: nasser Aufprall, Matschen und ganz viele platzende Bläschen
+      noise(lp, t, 0.07, 0.7, 'lowpass', 650, 1.5, 250);
+      tone(lp, t, 'sine', 150 * v, 55, 0.12, 0.55);
+      squish(lp, t, 0.5, 0.9, v);
+      bubbles(lp, t + 0.01, 0.45, 190, 220 * v, 1300 * v, 0.32);
+      // Loslassen: Schwamm saugt sich schlürfend wieder voll
+      noise(lp, t + 0.5, 0.22, 0.45, 'bandpass', 280, 6, 1500);
+      squish(lp, t + 0.5, 0.3, 0.45, v * 1.2);
+      bubbles(lp, t + 0.52, 0.3, 90, 380 * v, 1900 * v, 0.22);
   } },
   { id: 'kippschalter', name: 'Kippschalter', emoji: '🎚️', play(out, t, v) {
       click(out, t, 5500 * v, 1);                        // hartes Einrasten
