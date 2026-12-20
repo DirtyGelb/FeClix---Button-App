@@ -6,7 +6,7 @@ Ein großer roter Knopf. Jeder Druck löst eine langsame, federnde Animation mit
 - Zähler von 0 bis 9999, danach springt er auf 0 (mit kleiner goldener Feier)
 - Der Stand bleibt auf dem Gerät gespeichert, auch über Tage und nach Neustarts
 - Helles und dunkles Design, folgt automatisch der Einstellung des Handys
-- 8 Klänge zur Auswahl (oben rechts): Standard, Nasser Schwamm, Kippschalter, Metallfeder, Nebelhorn, Spaßhupe, Türklingel, Rennauto. Die Auswahl bleibt gespeichert.
+- 8 Klänge zur Auswahl (oben rechts): Standard, Nasser Schwamm, Kippschalter, Metallfeder, Schiffshorn, Spaßhupe, Türklingel, Rennauto. Die Auswahl bleibt gespeichert.
 - Alle Klänge werden live erzeugt (keine Audiodateien); der Ton lässt sich oben rechts ausschalten
 - Leichte Vibration beim Drücken (Android)
 - Funktioniert offline

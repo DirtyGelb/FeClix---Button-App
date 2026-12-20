@@ -197,38 +197,40 @@ const SOUNDS = [
       lfo.connect(depth).connect(bp.frequency);
       lfo.connect(vib).connect(o.frequency);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(4, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(4.5, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(bp).connect(g).connect(out);
       o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
-      tone(out, t, 'sine', 2650 * v, 2600, 0.5, 0.06);      // metallisches Klingeln
-      tone(out, t, 'sine', 3720 * v, 3700, 0.35, 0.04);
-      click(out, t, 4000, 0.3);
   } },
-  { id: 'nebelhorn', name: 'Nebelhorn', emoji: '🚢', mono: true, play(out, t, v) {
-      const dur = 1.7, f = 82 * v;
-      const lp = ctx.createBiquadFilter(), g = ctx.createGain();
-      lp.type = 'lowpass'; lp.Q.value = 1.2;
-      lp.frequency.setValueAtTime(180, t);
-      lp.frequency.exponentialRampToValueAtTime(650, t + 0.3);
-      lp.frequency.setValueAtTime(650, t + dur - 0.4);
-      lp.frequency.exponentialRampToValueAtTime(200, t + dur);
+  { id: 'nebelhorn', name: 'Schiffshorn', emoji: '🚢', mono: true, play(out, t, v) {
+      // "Tuuut": zwei Töne als Akkord, blechig und hell genug für Handy-Lautsprecher
+      const dur = 1.7, f = 147 * v;
+      const lp = ctx.createBiquadFilter(), peak = ctx.createBiquadFilter(), g = ctx.createGain();
+      lp.type = 'lowpass'; lp.Q.value = 0.8;
+      lp.frequency.setValueAtTime(400, t);
+      lp.frequency.exponentialRampToValueAtTime(2600, t + 0.25);
+      lp.frequency.setValueAtTime(2600, t + dur - 0.45);
+      lp.frequency.exponentialRampToValueAtTime(500, t + dur);
+      peak.type = 'peaking'; peak.frequency.value = 850; peak.Q.value = 1.1; peak.gain.value = 9; // blechige Klangfarbe
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.4, t + 0.14);
-      g.gain.setValueAtTime(0.4, t + dur - 0.45);
+      g.gain.exponentialRampToValueAtTime(0.3, t + 0.12);
+      g.gain.setValueAtTime(0.3, t + dur - 0.45);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      lp.connect(g).connect(out);
-      [[f, 'sawtooth', 0.5], [f * 1.008, 'sawtooth', 0.5], [f / 2, 'square', 0.35]].forEach(([fr, type, vol]) => {
+      lp.connect(peak).connect(g).connect(out);
+      [[f, 'sawtooth', 0.5], [f * 1.006, 'sawtooth', 0.45], [f * 1.26, 'sawtooth', 0.32], [f / 2, 'square', 0.18]].forEach(([fr, type, vol]) => {
         const o = ctx.createOscillator(), og = ctx.createGain();
         o.type = type; og.gain.value = vol;
-        o.frequency.setValueAtTime(fr * 0.85, t);
-        o.frequency.exponentialRampToValueAtTime(fr, t + 0.18);    // Horn "zieht hoch"
+        o.frequency.setValueAtTime(fr * 0.9, t);
+        o.frequency.exponentialRampToValueAtTime(fr, t + 0.15);   // Horn "zieht hoch"
         o.frequency.setValueAtTime(fr, t + dur - 0.35);
-        o.frequency.exponentialRampToValueAtTime(fr * 0.94, t + dur);
+        o.frequency.exponentialRampToValueAtTime(fr * 0.95, t + dur);
+        const vib = ctx.createOscillator(), vg = ctx.createGain();   // leichtes Flattern der Membran
+        vib.frequency.value = 5.5; vg.gain.value = fr * 0.004;
+        vib.connect(vg).connect(o.frequency);
         o.connect(og).connect(lp);
-        o.start(t); o.stop(t + dur + 0.05);
+        o.start(t); o.stop(t + dur + 0.05); vib.start(t); vib.stop(t + dur + 0.05);
       });
-      noise(out, t, 0.25, 0.08, 'lowpass', 500, 0.7);   // Luftstoß
+      noise(out, t, 0.2, 0.06, 'bandpass', 1200, 0.8);   // Luftstoß
   } },
   { id: 'hupe', name: 'Spaßhupe', emoji: '📯', mono: true, play(out, t, v) {
       // "Tröt-tröt" wie die Gummiball-Hupe am Bobbycar
