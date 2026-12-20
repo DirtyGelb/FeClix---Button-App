@@ -56,8 +56,9 @@ function render(n, animate) {
 }
 render(count, false);
 
-// ---------- Ton (wird live erzeugt, keine Audiodatei nötig) ----------
-let ctx = null, master = null;
+// ---------- Ton (wird live erzeugt, keine Audiodateien nötig) ----------
+const SOUND_KEY = 'feclix.sound';
+let ctx = null, master = null, lastBus = null;
 function audio() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -74,48 +75,224 @@ function audio() {
 }
 function noiseBuffer() {
   if (noiseBuffer.b) return noiseBuffer.b;
-  const len = Math.floor(ctx.sampleRate * 0.05);
+  const len = Math.floor(ctx.sampleRate * 2);
   const b = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = b.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   return (noiseBuffer.b = b);
 }
-function tone(t, type, f0, f1, dur, vol) {
+const rnd = (a, b) => a + Math.random() * (b - a);
+// Ton mit Tonhöhen-Gleiten und abklingender Lautstärke
+function tone(out, t, type, f0, f1, dur, vol, attack = 0.004) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type;
   o.frequency.setValueAtTime(f0, t);
-  o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.8);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(vol, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(master);
+  o.connect(g).connect(out);
   o.start(t); o.stop(t + dur + 0.02);
+  return o;
 }
-function click(t, freq, vol) {
+// kurzes Rauschen durch einen Filter (Klicken, Zischen)
+function noise(out, t, dur, vol, type, freq, q = 1.4, freqEnd) {
   const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   s.buffer = noiseBuffer();
-  f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.4;
+  f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t);
+  if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
   g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.025);
-  s.connect(f).connect(g).connect(master);
-  s.start(t); s.stop(t + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(out);
+  s.start(t, Math.random()); s.stop(t + dur + 0.02);
+  return g;
 }
-function playPress() {
-  if (muted || !audio() || ctx.state !== 'running') return false;
+const click = (out, t, freq, vol) => noise(out, t, 0.025, vol, 'bandpass', freq);
+
+const SOUNDS = [
+  { id: 'standard', name: 'Standard', emoji: '🔴', play(out, t, v) {
+      click(out, t, 3200 * v, 0.35);                     // mechanisches Klicken
+      tone(out, t, 'sine', 170 * v, 52, 0.32, 0.9);       // tiefes, weiches "Thock"
+      tone(out, t, 'triangle', 340 * v, 160, 0.09, 0.18); // Körper
+      click(out, t + 0.52, 4200 * v, 0.12);               // leises "Tock" beim Zurückfedern
+      tone(out, t + 0.52, 'sine', 440 * v, 300, 0.12, 0.16);
+  } },
+  { id: 'schwamm', name: 'Nasser Schwamm', emoji: '🧽', play(out, t, v) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
+      // mehrere feuchte Schmatzer, wie Wasser, das herausgedrückt wird
+      for (let i = 0; i < 7; i++) {
+        const ti = t + i * 0.05 + rnd(0, 0.03);
+        const f = rnd(350, 900) * v;
+        noise(lp, ti, rnd(0.05, 0.11), rnd(0.5, 0.9), 'bandpass', f, 7, f * rnd(1.8, 3));
+        tone(lp, ti + 0.01, 'sine', rnd(250, 400) * v, rnd(700, 1100), 0.05, 0.25);   // Blubbern
+      }
+      noise(lp, t, 0.4, 0.25, 'lowpass', 900, 0.7, 300);  // dumpfes Quetschen
+      for (let i = 0; i < 3; i++) {                       // Nachschmatzen beim Loslassen
+        const ti = t + 0.5 + i * 0.06 + rnd(0, 0.03);
+        tone(lp, ti, 'sine', rnd(300, 450) * v, rnd(800, 1300), 0.045, 0.2);
+        noise(lp, ti, 0.06, 0.35, 'bandpass', rnd(600, 1000), 8, 2200);
+      }
+  } },
+  { id: 'kippschalter', name: 'Kippschalter', emoji: '🎚️', play(out, t, v) {
+      click(out, t, 5500 * v, 1);                        // hartes Einrasten
+      tone(out, t, 'square', 2300 * v, 1900, 0.02, 0.1, 0.001);
+      tone(out, t, 'sine', 1250 * v, 950, 0.05, 0.35, 0.001);
+      tone(out, t, 'sine', 190 * v, 90, 0.07, 0.8, 0.002); // Gehäuse
+      click(out, t + 0.022, 3300 * v, 0.4);                // Nachfedern der Mechanik
+  } },
+  { id: 'feder', name: 'Metallfeder', emoji: '🌀', mono: true, play(out, t, v) {
+      const dur = 1.5;
+      const o = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(120 * v, t);
+      o.frequency.exponentialRampToValueAtTime(92 * v, t + dur);
+      bp.type = 'bandpass'; bp.Q.value = 9; bp.frequency.value = 1000;
+      // schnelles Schwingen der Feder: Filter und Tonhöhe wabern, immer schwächer
+      const lfo = ctx.createOscillator(), depth = ctx.createGain(), vib = ctx.createGain();
+      lfo.frequency.setValueAtTime(17, t);
+      lfo.frequency.linearRampToValueAtTime(13, t + dur);
+      depth.gain.setValueAtTime(850, t);
+      depth.gain.exponentialRampToValueAtTime(40, t + dur);
+      vib.gain.setValueAtTime(14, t);
+      vib.gain.exponentialRampToValueAtTime(1, t + dur);
+      lfo.connect(depth).connect(bp.frequency);
+      lfo.connect(vib).connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(4, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(bp).connect(g).connect(out);
+      o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+      tone(out, t, 'sine', 2650 * v, 2600, 0.5, 0.06);      // metallisches Klingeln
+      tone(out, t, 'sine', 3720 * v, 3700, 0.35, 0.04);
+      click(out, t, 4000, 0.3);
+  } },
+  { id: 'nebelhorn', name: 'Nebelhorn', emoji: '🚢', mono: true, play(out, t, v) {
+      const dur = 1.7, f = 82 * v;
+      const lp = ctx.createBiquadFilter(), g = ctx.createGain();
+      lp.type = 'lowpass'; lp.Q.value = 1.2;
+      lp.frequency.setValueAtTime(180, t);
+      lp.frequency.exponentialRampToValueAtTime(650, t + 0.3);
+      lp.frequency.setValueAtTime(650, t + dur - 0.4);
+      lp.frequency.exponentialRampToValueAtTime(200, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.4, t + 0.14);
+      g.gain.setValueAtTime(0.4, t + dur - 0.45);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      lp.connect(g).connect(out);
+      [[f, 'sawtooth', 0.5], [f * 1.008, 'sawtooth', 0.5], [f / 2, 'square', 0.35]].forEach(([fr, type, vol]) => {
+        const o = ctx.createOscillator(), og = ctx.createGain();
+        o.type = type; og.gain.value = vol;
+        o.frequency.setValueAtTime(fr * 0.85, t);
+        o.frequency.exponentialRampToValueAtTime(fr, t + 0.18);    // Horn "zieht hoch"
+        o.frequency.setValueAtTime(fr, t + dur - 0.35);
+        o.frequency.exponentialRampToValueAtTime(fr * 0.94, t + dur);
+        o.connect(og).connect(lp);
+        o.start(t); o.stop(t + dur + 0.05);
+      });
+      noise(out, t, 0.25, 0.08, 'lowpass', 500, 0.7);   // Luftstoß
+  } },
+  { id: 'hupe', name: 'Spaßhupe', emoji: '📯', mono: true, play(out, t, v) {
+      // "Tröt-tröt" wie die Gummiball-Hupe am Bobbycar
+      [[0, 1, 0.2], [0.24, 0.94, 0.16]].forEach(([dt, k, dur]) => {
+        const ti = t + dt, f = 430 * v * k;
+        const bp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+        bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 1.6;
+        lp.type = 'lowpass'; lp.frequency.value = 3800;
+        g.gain.setValueAtTime(0.0001, ti);
+        g.gain.exponentialRampToValueAtTime(0.6, ti + 0.015);
+        g.gain.setValueAtTime(0.5, ti + dur - 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, ti + dur);
+        bp.connect(lp).connect(g).connect(out);
+        [['square', 1], ['sawtooth', 2.01]].forEach(([type, m]) => {
+          const o = ctx.createOscillator();
+          o.type = type;
+          o.frequency.setValueAtTime(f * m * 0.8, ti);
+          o.frequency.exponentialRampToValueAtTime(f * m, ti + 0.04);
+          o.frequency.exponentialRampToValueAtTime(f * m * 0.97, ti + dur);
+          o.connect(bp); o.start(ti); o.stop(ti + dur + 0.02);
+        });
+        noise(out, ti, 0.05, 0.12, 'highpass', 2500);     // Luft aus dem Gummiball
+      });
+  } },
+  { id: 'klingel', name: 'Türklingel', emoji: '🔔', mono: true, play(out, t, v) {
+      const bell = (ti, f) => {
+        [[1, 0.5, 2.2], [2, 0.16, 1.3], [3.01, 0.08, 0.9], [4.17, 0.05, 0.6]].forEach(([m, vol, d]) =>
+          tone(out, ti, 'sine', f * m, f * m, d, vol, 0.002));
+        noise(out, ti, 0.012, 0.15, 'highpass', 5000);   // Anschlag des Hämmerchens
+      };
+      bell(t, 659.25 * v);        // Ding
+      bell(t + 0.55, 523.25 * v); // Dong
+  } },
+  { id: 'auto', name: 'Rennauto', emoji: '🏎️', mono: true, play(out, t, v) {
+      const dur = 1.9, tp = t + 0.85, f = 155 * v;   // tp: Moment des Vorbeifahrens
+      let dest = out;
+      if (ctx.createStereoPanner) {                   // fährt von links nach rechts
+        const pan = ctx.createStereoPanner();
+        pan.pan.setValueAtTime(-0.9, t);
+        pan.pan.linearRampToValueAtTime(0.9, t + dur);
+        pan.connect(out); dest = pan;
+      }
+      const g = ctx.createGain(), lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(900, t);
+      lp.frequency.exponentialRampToValueAtTime(3200, tp);
+      lp.frequency.exponentialRampToValueAtTime(700, t + dur);
+      g.gain.setValueAtTime(0.02, t);
+      g.gain.exponentialRampToValueAtTime(0.85, tp);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      lp.connect(g).connect(dest);
+      // Motor: Tonhöhe fällt beim Vorbeifahren (Doppler-Effekt)
+      [['sawtooth', 1, 0.5], ['square', 2, 0.18], ['sawtooth', 0.5, 0.35]].forEach(([type, m, vol]) => {
+        const o = ctx.createOscillator(), og = ctx.createGain();
+        o.type = type; og.gain.value = vol;
+        o.frequency.setValueAtTime(f * m * 1.16, t);
+        o.frequency.linearRampToValueAtTime(f * m * 1.2, tp - 0.12);
+        o.frequency.exponentialRampToValueAtTime(f * m * 0.8, tp + 0.18);
+        o.frequency.linearRampToValueAtTime(f * m * 0.76, t + dur);
+        o.connect(og).connect(lp);
+        o.start(t); o.stop(t + dur + 0.05);
+      });
+      const rough = ctx.createOscillator(), rg = ctx.createGain();  // Motor-Knattern
+      rough.frequency.value = 38; rg.gain.value = 0.35;
+      rough.connect(rg).connect(g.gain);
+      rough.start(t); rough.stop(t + dur + 0.05);
+      // Fahrtwind und Reifen
+      const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+      s.buffer = noiseBuffer();
+      bp.type = 'bandpass'; bp.Q.value = 0.8;
+      bp.frequency.setValueAtTime(1400, t);
+      bp.frequency.exponentialRampToValueAtTime(600, t + dur);
+      ng.gain.setValueAtTime(0.01, t);
+      ng.gain.exponentialRampToValueAtTime(0.5, tp);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(bp).connect(ng).connect(dest);
+      s.start(t); s.stop(t + dur + 0.05);
+  } }
+];
+let soundId = localStorage.getItem(SOUND_KEY);
+if (!SOUNDS.some(s => s.id === soundId)) soundId = 'standard';
+const currentSound = () => SOUNDS.find(s => s.id === soundId);
+
+function playSound(sound = currentSound(), force = false) {
+  if ((muted && !force) || !audio() || ctx.state !== 'running') return false;
   const t = ctx.currentTime + 0.005;
+  // lange Klänge brechen ab, wenn schnell wieder gedrückt wird, statt sich zu stapeln
+  if (sound.mono && lastBus) lastBus.gain.setTargetAtTime(0, t, 0.03);
+  const bus = ctx.createGain();
+  bus.connect(master);
+  if (sound.mono) lastBus = bus;
   const v = 1 + (Math.random() - 0.5) * 0.06; // leichte Variation, damit es nie gleich klingt
-  click(t, 3200 * v, 0.35);                    // mechanisches Klicken
-  tone(t, 'sine', 170 * v, 52, 0.32, 0.9);      // tiefes, weiches "Thock"
-  tone(t, 'triangle', 340 * v, 160, 0.09, 0.18);// Körper
-  // leiseres "Tock", wenn der Knopf zurückfedert
-  click(t + 0.52, 4200 * v, 0.12);
-  tone(t + 0.52, 'sine', 440 * v, 300, 0.12, 0.16);
+  sound.play(bus, t, v);
+  setTimeout(() => { bus.disconnect(); if (lastBus === bus) lastBus = null; }, 4000);
   return true;
 }
+const playPress = () => playSound();
 function playJackpot() {
   if (muted || !ctx || ctx.state !== 'running') return;
   const t = ctx.currentTime + 0.35;
-  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(t + i * 0.11, 'sine', f, f, 0.6, 0.22));
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(master, t + i * 0.11, 'sine', f, f, 0.6, 0.22));
 }
 
 // ---------- Animation ----------
@@ -212,6 +389,40 @@ function setMuted(m) {
 }
 setMuted(muted);
 muteBtn.addEventListener('click', () => setMuted(!muted));
+
+// ---------- Klang auswählen ----------
+const soundBtn = document.getElementById('soundBtn');
+const sheet = document.getElementById('sheet');
+const list = document.getElementById('soundList');
+function showSound() {
+  const s = currentSound();
+  document.getElementById('soundEmoji').textContent = s.emoji;
+  document.getElementById('soundName').textContent = s.name;
+  soundBtn.setAttribute('aria-label', `Klang: ${s.name}. Ändern`);
+  list.querySelectorAll('[role=radio]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.id === soundId)));
+}
+SOUNDS.forEach(s => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'opt'; b.dataset.id = s.id;
+  b.setAttribute('role', 'radio');
+  b.innerHTML = `<span class="emo" aria-hidden="true">${s.emoji}</span><span class="nm">${s.name}</span>`;
+  b.addEventListener('click', () => {
+    soundId = s.id;
+    localStorage.setItem(SOUND_KEY, soundId);
+    showSound();
+    audio();
+    if (!playSound(s, true) && ctx) ctx.resume().then(() => playSound(s, true)).catch(() => {}); // Probe-Hören
+  });
+  list.appendChild(b);
+});
+showSound();
+soundBtn.addEventListener('click', () => { sheet.showModal(); list.querySelector('[aria-checked=true]').focus(); });
+sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); }); // Tippen neben das Fenster schließt
+list.addEventListener('keydown', e => {   // Pfeiltasten wie bei Radio-Knöpfen
+  const opts = [...list.children], i = opts.indexOf(document.activeElement);
+  const d = { ArrowDown: 2, ArrowRight: 1, ArrowUp: -2, ArrowLeft: -1 }[e.key];
+  if (i >= 0 && d) { e.preventDefault(); opts[(i + d + opts.length) % opts.length].focus(); }
+});
 
 // ---------- Offline ----------
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

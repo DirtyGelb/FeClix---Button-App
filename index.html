@@ -16,16 +16,22 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preload" href="fonts/russo-one.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <main class="app">
   <header class="top">
     <h1 class="logo">Fe<span>Clix</span></h1>
-    <button id="mute" class="mute" type="button" aria-pressed="false" aria-label="Ton aus">
-      <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
-      <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M17 9.5l5 5M22 9.5l-5 5"/></svg>
-    </button>
+    <div class="tools">
+      <button id="soundBtn" class="pill" type="button" aria-haspopup="dialog" aria-label="Klang wählen">
+        <span id="soundEmoji" class="emo" aria-hidden="true"></span><span id="soundName"></span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+      </button>
+      <button id="mute" class="mute" type="button" aria-pressed="false" aria-label="Ton aus">
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M17 9.5l5 5M22 9.5l-5 5"/></svg>
+      </button>
+    </div>
   </header>
 
   <section class="stage">
@@ -45,8 +51,15 @@
     </div>
   </section>
 
+  <dialog id="sheet" class="sheet" aria-labelledby="sheetTitle">
+    <form method="dialog">
+      <h2 id="sheetTitle">Klang wählen</h2>
+      <div id="soundList" class="opts" role="radiogroup" aria-labelledby="sheetTitle"></div>
+      <button class="done" value="close">Fertig</button>
+    </form>
+  </dialog>
   <output id="count" class="sr" aria-live="polite">0 Klicks</output>
 </main>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

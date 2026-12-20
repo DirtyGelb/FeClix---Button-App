@@ -1,6 +1,6 @@
 // Offline-Cache für FeClix. Bei Änderungen die Versionsnummer erhöhen.
-const CACHE = 'feclix-v5';
-const FILES = ['./', './index.html', './style.css?v=5', './app.js?v=5', './manifest.webmanifest',
+const CACHE = 'feclix-v6';
+const FILES = ['./', './index.html', './style.css?v=6', './app.js?v=6', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png', './fonts/russo-one.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
